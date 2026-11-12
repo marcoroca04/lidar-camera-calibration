@@ -1,2 +1,8 @@
 Data/
 .venv/
+# Python and Cython build artifacts
+__pycache__/
+*.py[cod]
+*.so
+build/
+outputs/
