@@ -1,8 +1,10 @@
 Data/
 .venv/
+.DS_Store
 # Python and Cython build artifacts
 __pycache__/
 *.py[cod]
 *.so
 build/
 outputs/
+LidarCameraCalibration.ipynb

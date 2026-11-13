@@ -7,11 +7,12 @@ cimport cython
 def lidar_point_to_image(cnp.int32_t[:, :] points, int H, int W, double focal_x, double focal_y):
     """
     This function takes a np.ndarray of shape (N, 4) and dtype int32 → x, y, z, reflectivity
-    and return a grayscale image of shape (H, W) of values in range [0, 255]
-
+    and returns the reflectivity and depth images of shape (H, W) of values in rage [0, 255].
     H, W are the size of the image and focal_x, focal_y the focal lengths (in pixels) of the virtual lidar camera.
     """
-    cdef cnp.uint8_t[:, :] image = np.zeros((H, W), dtype=np.uint8)
+    # Keep both scalar measurements from the same projected lidar point.
+    cdef cnp.uint8_t[:, :] reflectivity = np.zeros((H, W), dtype=np.uint8)
+    cdef cnp.int32_t[:, :] depth = np.zeros((H, W), dtype=np.int32)
     cdef double u_0 = H / 2.0
     cdef double v_0 = W / 2.0
     cdef Py_ssize_t i
@@ -31,6 +32,7 @@ def lidar_point_to_image(cnp.int32_t[:, :] points, int H, int W, double focal_x,
         v = <int>v_f
 
         if u < H and v < W:
-            image[H - 1 - u, W - 1 - v] = points[i, 3]
+            reflectivity[H - 1 - u, W - 1 - v] = points[i, 3]
+            depth[H - 1 - u, W - 1 - v] = points[i, 2]
 
-    return np.asarray(image)
+    return np.asarray(reflectivity), np.asarray(depth)

@@ -1,7 +1,5 @@
-import cv2
-import numpy as np
-
 CHESSBOARD_SQUARE_SIZE_MM = 29.0
+# Parameters of the virtual pinhole camera used to rasterize LiDAR points.
 VIRTUAL_LIDAR_IMAGE_HEIGHT = 1000
 VIRTUAL_LIDAR_IMAGE_WIDTH = 2000
 VIRTUAL_LIDAR_FOCAL_X = 1800.0

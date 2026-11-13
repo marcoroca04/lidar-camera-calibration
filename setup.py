@@ -1,22 +1,39 @@
-from setuptools import Extension, find_packages, setup
+import pathlib
 
+import Cython.Build
 import numpy
-from Cython.Build import cythonize
+import setuptools
+
+project_root = pathlib.Path(__file__).resolve().parent
+source_root = project_root / "src"
+build_root = project_root / "build" / "cython"
 
 
-extension = Extension(
-    "lidar_camera_calibration.lidar_projection",
-    ["src/lidar_camera_calibration/lidar_projection.pyx"],
-    include_dirs=[numpy.get_include()],
-)
+def module_name(source_path: pathlib.Path) -> str:
+    return ".".join(source_path.relative_to(source_root).with_suffix("").parts)
 
-setup(
+
+extensions = [
+    setuptools.Extension(
+        module_name(source_path),
+        [str(source_path)],
+        include_dirs=[numpy.get_include()],
+    )
+    for source_path in sorted(source_root.rglob("*.pyx"))
+]
+
+setuptools.setup(
     name="lidar-camera-calibration",
-    package_dir={"": "src"},
-    packages=find_packages(where="src"),
-    ext_modules=cythonize(
-        [extension],
+    package_dir={"": str(source_root)},
+    packages=setuptools.find_packages(where=str(source_root)),
+    install_requires=[
+        "numpy",
+        "h5py",
+        "opencv-python",
+    ],
+    ext_modules=Cython.Build.cythonize(
+        extensions,
         language_level="3",
-        build_dir="build/cython",
+        build_dir=str(build_root),
     ),
 )
