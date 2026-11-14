@@ -7,11 +7,13 @@ cimport cython
 def lidar_point_to_image(cnp.int32_t[:, :] points, int H, int W, double focal_x, double focal_y):
     """
     This function takes a np.ndarray of shape (N, 4) and dtype int32 → x, y, z, reflectivity
-    and returns reflectivity and depth images of shape (H, W).
+    and return a grayscale image of shape (H, W) of values in range [0, 255]
+
+    H, W are the size of the image and focal_x, focal_y the focal lengths (in pixels) of the virtual lidar camera.
 
     If multiple points fall on one pixel, the closest point is kept.
     """
-    cdef cnp.uint8_t[:, :] reflectivity = np.zeros((H, W), dtype=np.uint8)
+    cdef cnp.uint8_t[:, :] image = np.zeros((H, W), dtype=np.uint8)
     cdef cnp.int32_t max_depth = np.iinfo(np.int32).max
     cdef cnp.int32_t[:, :] depth = np.full((H, W), max_depth, dtype=np.int32)
 
@@ -25,13 +27,11 @@ def lidar_point_to_image(cnp.int32_t[:, :] points, int H, int W, double focal_x,
         z = points[i, 2]
         if z <= 0:
             continue
-
         u_f = points[i, 0] * focal_x / z + u_0
         v_f = points[i, 1] * focal_y / z + v_0
-
+        # Checked before the cast: <int> truncates towards zero, so -0.5 would become 0
         if u_f < 0 or v_f < 0:
             continue
-
         u = <int>u_f
         v = <int>v_f
 
@@ -40,13 +40,10 @@ def lidar_point_to_image(cnp.int32_t[:, :] points, int H, int W, double focal_x,
                 z < depth[H - 1 - u, W - 1 - v]
                 or (
                     z == depth[H - 1 - u, W - 1 - v]
-                    and points[i, 3] > reflectivity[H - 1 - u, W - 1 - v]
+                    and points[i, 3] > image[H - 1 - u, W - 1 - v]
                 )
             ):
                 depth[H - 1 - u, W - 1 - v] = <int>z
-                reflectivity[H - 1 - u, W - 1 - v] = points[i, 3]
+                image[H - 1 - u, W - 1 - v] = points[i, 3]
 
-    depth_image = np.asarray(depth)
-    depth_image[depth_image == max_depth] = 0
-
-    return np.asarray(reflectivity), depth_image
+    return np.asarray(image)

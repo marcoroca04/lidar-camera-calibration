@@ -6,7 +6,6 @@ import numpy as np
 from lidar_camera_calibration.chessboard import (
     CHESSBOARD_SIZE,
     detect_chessboard_corners,
-    detect_chessboard_corners_scale
 )
 
 

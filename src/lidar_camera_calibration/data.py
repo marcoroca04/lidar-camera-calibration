@@ -1,6 +1,6 @@
 import h5py
 import numpy as np
-from typing import Union
+
 
 def file_name_to_ts(file_name: str) -> int:
     """
@@ -9,7 +9,7 @@ def file_name_to_ts(file_name: str) -> int:
     """
     return int(file_name.split(".")[0])
 
-def read_h5_lidar_file(h5_file_path: str) -> tuple[Union[np.ndarray, None], Union[np.ndarray, None]]:
+def read_h5_lidar_file(h5_file_path: str) -> tuple[np.ndarray | None, np.ndarray | None]:
     """
     This function takes an h5 file path and return the point_cloud and the timestamps
     written inside that as a Tuple of np.ndarray.
