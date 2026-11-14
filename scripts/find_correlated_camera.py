@@ -66,7 +66,7 @@ def main() -> None:
             if img is None:
                 continue
             found, corners = detect_chessboard_corners(img, scale=1.0)
-            if found:
+            if found and corners is not None:
                 visualization = cv2.cvtColor(img, cv2.COLOR_GRAY2BGR)
                 cv2.drawChessboardCorners(
                     visualization,
