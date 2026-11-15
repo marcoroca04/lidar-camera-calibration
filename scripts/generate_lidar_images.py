@@ -10,10 +10,8 @@ from lidar_camera_calibration.lidar_projection import lidar_point_to_image
 def main():
     print("Generating LiDAR images from raw data...")
     lidar_directory = Path("Data/lidar_raw")
-    reflectivity_directory = Path("outputs/lidar_images/reflectivity")
-    depth_directory = Path("outputs/lidar_images/depth")
+    reflectivity_directory = Path("outputs/lidar_images/")
     reflectivity_directory.mkdir(parents=True, exist_ok=True)
-    depth_directory.mkdir(parents=True, exist_ok=True)
 
     lidar_files = sorted(lidar_directory.glob("*.h5"))
     if not lidar_files:
