@@ -28,6 +28,7 @@ def find_camera_candidates(
 
 
 def main() -> None:
+    print("Finding camera images corresponding to LiDAR images in which a chessboard was detected...")
     lidar_images_directory = Path("outputs/lidar_chessboards")
     lidar_raw_data_directory = Path("Data/lidar_raw")
     camera_directory = Path("Data/rgb")
@@ -44,6 +45,11 @@ def main() -> None:
     if not camera_files:
         raise FileNotFoundError(f"No camera files found in {camera_directory}")
 
+    detected_camera_names: list[str] = []
+    matched_lidar_names: list[str] = []
+    detected_camera_corners: list[np.ndarray] = []
+    camera_image_size: tuple[int, int] | None = None
+
     for lidar_img in lidar_images:
         lidar_path = lidar_raw_data_directory / (lidar_img.stem + ".h5")
         _, lidar_timestamps = read_h5_lidar_file(str(lidar_path))
@@ -56,17 +62,30 @@ def main() -> None:
             lidar_timestamps,
             [camera_file.name for camera_file in camera_files],
         )
-
+        
         print(f"LiDAR: {lidar_img.name}")
         print(f"Camera candidates: {len(candidates)}")
         for candidate in candidates:
-            print(f"  {candidate}")
             image_file = camera_directory / candidate
             img = cv2.imread(str(image_file), cv2.IMREAD_GRAYSCALE)
             if img is None:
                 continue
             found, corners = detect_chessboard_corners(img, scale=1.0)
             if found and corners is not None:
+                print(f"Found matching camera image with a detected chessboard for {lidar_img.name}")
+
+                current_size = (img.shape[1], img.shape[0])
+                if camera_image_size is None:
+                    camera_image_size = current_size
+                elif current_size != camera_image_size:
+                    raise ValueError(
+                        f"Unexpected camera image size in {image_file}: {current_size}"
+                    )
+
+                detected_camera_names.append(image_file.name)
+                matched_lidar_names.append(lidar_img.name)
+                detected_camera_corners.append(corners.astype(np.float32))
+
                 visualization = cv2.cvtColor(img, cv2.COLOR_GRAY2BGR)
                 cv2.drawChessboardCorners(
                     visualization,
@@ -78,6 +97,23 @@ def main() -> None:
                 if not cv2.imwrite(str(output_path), visualization):
                     raise RuntimeError(f"Unable to save image to {output_path}")
                 break
+
+    if not detected_camera_corners:
+        raise RuntimeError("No matched camera chessboards detected")
+
+    results_path = output_camera_directory / "detections.npz"
+    np.savez_compressed(
+        results_path,
+        file_names=np.array(detected_camera_names),
+        lidar_file_names=np.array(matched_lidar_names),
+        corners=np.stack(detected_camera_corners),
+        image_size=np.array(camera_image_size),
+    )
+
+    print(f"Matched camera chessboards: {len(detected_camera_names)}")
+    print(f"Detection data: {results_path}") 
+    
+    print("Correlation completed!")
 
 if __name__ == "__main__":
     main()
