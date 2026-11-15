@@ -28,9 +28,10 @@ def detect_chessboard_corners(
         flags=flags,
     )
     if found and corners is not None:
-        scale_x = detection_image.shape[1] / image.shape[1]
-        scale_y = detection_image.shape[0] / image.shape[0]
-        corners[..., 0] /= scale_x
-        corners[..., 1] /= scale_y
+        # cv2.resize maps the center of pixel j of the small image to (j + 0.5) / scale - 0.5 in the original
+        # image (pixel centers are at integer coordinates), and with fx/fy it uses exactly `scale`, not the
+        # ratio of the (rounded) image sizes.
+        corners[..., 0] = (corners[..., 0] + 0.5) / scale - 0.5
+        corners[..., 1] = (corners[..., 1] + 0.5) / scale - 0.5
         
     return found, corners
