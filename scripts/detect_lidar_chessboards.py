@@ -11,7 +11,7 @@ from lidar_camera_calibration.chessboard import (
 
 def main() -> None:
     print("Starting chessboard detection for lidar images...")
-    image_directory = Path("outputs/lidar_images/reflectivity")
+    image_directory = Path("outputs/lidar_images")
     output_directory = Path("outputs/lidar_chessboards")
 
     image_files = sorted(image_directory.glob("*.png"))
@@ -35,9 +35,10 @@ def main() -> None:
 
         found, corners = detect_chessboard_corners(image)
         if not found or corners is None:
-            print("NON TROVATO BRO")
+            print(f"No chessboard was detected in {image_file.name}!")
             continue
 
+        print(f"Chessboard detected in {image_file.name}!")  
         visualization = cv2.cvtColor(image, cv2.COLOR_GRAY2BGR)
         cv2.drawChessboardCorners(
             visualization,
@@ -64,7 +65,7 @@ def main() -> None:
         corners=np.stack(detected_corners).astype(np.float32),
         image_size=np.array(image_size),
     )
-
+    print("******************************")
     print(f"Detected chessboards: {len(detected_files)}")
     for image_file in detected_files:
         print(f"  {image_file.name}")
