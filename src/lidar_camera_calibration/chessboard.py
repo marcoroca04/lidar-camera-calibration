@@ -1,7 +1,27 @@
 import cv2
 import numpy as np
 
-from lidar_camera_calibration.constants import CHESSBOARD_SIZE, SCALE_FACTOR
+from lidar_camera_calibration.constants import (
+    CHESSBOARD_SIZE,
+    CHESSBOARD_SQUARE_SIZE_MM,
+    SCALE_FACTOR,
+)
+
+
+def build_chessboard_points(
+    pattern_size: tuple[int, int] = CHESSBOARD_SIZE,
+    square_size: float = CHESSBOARD_SQUARE_SIZE_MM,
+) -> np.ndarray:
+    """Create the 3D coordinates (x, y, 0) in mm for each inner corner of the chessboard."""
+    indices = np.indices(pattern_size, dtype=np.float32)
+    indices *= square_size
+    coords_3d = np.transpose(indices, [2, 1, 0]).reshape(-1, 2)
+    pattern_points = np.concatenate(
+        [coords_3d, np.zeros([coords_3d.shape[0], 1], dtype=np.float32)],
+        axis=-1,
+    )
+    return pattern_points
+
 
 
 # • Kernel & Filter Size Matching: Functions like OpenCV's corner detector use fixed-size neighborhood kernels. On very large, high-resolution images, the physical pixels making up a chessboard square or corner are much larger than these fixed kernels, causing the filter to miss the broader intersection pattern.
