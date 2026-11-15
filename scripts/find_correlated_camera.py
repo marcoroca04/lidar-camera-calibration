@@ -13,10 +13,11 @@ def find_camera_candidates(
     lidar_timestamps: np.ndarray,
     camera_file_names: list[str],
 ) -> list[str]:
-    """Return camera files captured during a LiDAR scan."""
+    """Return camera files captured during a LiDAR scan, ordered from the temporal midpoint outward."""
     lidar_start_us = file_name_to_ts(lidar_file_name)
     lidar_duration_us = (int(lidar_timestamps[-1]) - int(lidar_timestamps[0])) / 1_000
     lidar_end_us = lidar_start_us + lidar_duration_us
+    lidar_mid_us = (lidar_start_us + lidar_end_us) / 2.0
 
     camera_candidates = [
         file_name
@@ -24,7 +25,12 @@ def find_camera_candidates(
         if lidar_start_us <= file_name_to_ts(file_name) <= lidar_end_us
     ]
 
-    return sorted(camera_candidates, key=file_name_to_ts)
+    # Order candidates from the middle of the ~9s LiDAR scan outward, so we pick a frame
+    # captured when the chessboard is held steady rather than being moved at the start/end.
+    return sorted(
+        camera_candidates,
+        key=lambda fn: abs(file_name_to_ts(fn) - lidar_mid_us),
+    )
 
 
 def main() -> None:
@@ -70,7 +76,7 @@ def main() -> None:
             img = cv2.imread(str(image_file), cv2.IMREAD_GRAYSCALE)
             if img is None:
                 continue
-            found, corners = detect_chessboard_corners(img, scale=1.0)
+            found, corners = detect_chessboard_corners(img)
             if found and corners is not None:
                 print(f"Found matching camera image with a detected chessboard for {lidar_img.name}")
 
