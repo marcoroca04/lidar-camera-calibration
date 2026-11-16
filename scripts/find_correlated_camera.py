@@ -4,7 +4,7 @@ import cv2
 import numpy as np
 
 from lidar_camera_calibration.chessboard import detect_chessboard_corners
-from lidar_camera_calibration.constants import CHESSBOARD_SIZE
+from lidar_camera_calibration.constants import CHESSBOARD_SIZE, SCALE_FACTOR_CAMERA
 from lidar_camera_calibration.data import file_name_to_ts, read_h5_lidar_file
 
 
@@ -25,12 +25,12 @@ def find_camera_candidates(
         if lidar_start_us <= file_name_to_ts(file_name) <= lidar_end_us
     ]
 
-    # Order candidates from the middle of the ~9s LiDAR scan outward, so we pick a frame
+    # Order candidates from the middle of theLiDAR scan outward, so we pick a frame 
     # captured when the chessboard is held steady rather than being moved at the start/end.
     return sorted(
         camera_candidates,
         key=lambda fn: abs(file_name_to_ts(fn) - lidar_mid_us),
-    )
+    ) 
 
 
 def main() -> None:
@@ -76,7 +76,7 @@ def main() -> None:
             img = cv2.imread(str(image_file), cv2.IMREAD_GRAYSCALE)
             if img is None:
                 continue
-            found, corners = detect_chessboard_corners(img)
+            found, corners = detect_chessboard_corners(img, scale=SCALE_FACTOR_CAMERA)
             if found and corners is not None:
                 print(f"Found matching camera image with a detected chessboard for {lidar_img.name}")
 

@@ -4,7 +4,7 @@ import numpy as np
 from lidar_camera_calibration.constants import (
     CHESSBOARD_SIZE,
     CHESSBOARD_SQUARE_SIZE_MM,
-    SCALE_FACTOR,
+    SCALE_FACTOR_LIDAR,
 )
 
 
@@ -30,16 +30,19 @@ def build_chessboard_points(
 def detect_chessboard_corners(
     image: np.ndarray,
     pattern_size: tuple[int, int] = CHESSBOARD_SIZE,
-    scale: float = SCALE_FACTOR,
+    scale: float = SCALE_FACTOR_LIDAR,
 ) -> tuple[bool, np.ndarray | None]:
     """Detect chessboard inner corners in a grayscale image."""
-    detection_image = cv2.resize(
-        image,
-        None,
-        fx=scale,
-        fy=scale,
-        interpolation=cv2.INTER_AREA,
-    )
+    if scale != 1.0:
+        detection_image = cv2.resize(
+            image,
+            None,
+            fx=scale,
+            fy=scale,
+            interpolation=cv2.INTER_AREA,
+        )
+    else:
+        detection_image = image
     flags = cv2.CALIB_CB_NORMALIZE_IMAGE | cv2.CALIB_CB_ACCURACY | cv2.CALIB_CB_EXHAUSTIVE
 
     found, corners = cv2.findChessboardCornersSB(
@@ -47,7 +50,7 @@ def detect_chessboard_corners(
         pattern_size,
         flags=flags,
     )
-    if found and corners is not None:
+    if found and corners is not None and scale != 1.0:
         # cv2.resize maps the center of pixel j of the small image to (j + 0.5) / scale - 0.5 in the original
         # image (pixel centers are at integer coordinates), and with fx/fy it uses exactly `scale`, not the
         # ratio of the (rounded) image sizes.

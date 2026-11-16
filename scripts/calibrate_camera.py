@@ -7,6 +7,7 @@ from lidar_camera_calibration.chessboard import (
     build_chessboard_points,
     detect_chessboard_corners,
 )
+from lidar_camera_calibration.constants import SCALE_FACTOR_CAMERA
 
 # Sample 1 every IMAGE_STRIDE files from Data/rgb to avoid processing all 762 images
 IMAGE_STRIDE = 15
@@ -38,7 +39,7 @@ def main() -> None:
         elif current_size != image_size:
             raise ValueError(f"Unexpected image size in {image_file}: {current_size}")
 
-        found, corners = detect_chessboard_corners(img)
+        found, corners = detect_chessboard_corners(img, scale=SCALE_FACTOR_CAMERA)
         if not found or corners is None:
             print(f"No chessboard was detected in {image_file.name}!")
             continue
