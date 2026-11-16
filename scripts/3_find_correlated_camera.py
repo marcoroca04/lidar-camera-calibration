@@ -25,16 +25,18 @@ def find_camera_candidates(
         if lidar_start_us <= file_name_to_ts(file_name) <= lidar_end_us
     ]
 
-    # Order candidates from the middle of theLiDAR scan outward, so we pick a frame 
+    # Order candidates from the middle of theLiDAR scan outward, so we pick a frame
     # captured when the chessboard is held steady rather than being moved at the start/end.
     return sorted(
         camera_candidates,
         key=lambda fn: abs(file_name_to_ts(fn) - lidar_mid_us),
-    ) 
+    )
 
 
 def main() -> None:
-    print("Finding camera images corresponding to LiDAR images in which a chessboard was detected...")
+    print(
+        "Finding camera images corresponding to LiDAR images in which a chessboard was detected..."
+    )
     lidar_images_directory = Path("outputs/lidar_chessboards")
     lidar_raw_data_directory = Path("Data/lidar_raw")
     camera_directory = Path("Data/rgb")
@@ -68,7 +70,7 @@ def main() -> None:
             lidar_timestamps,
             [camera_file.name for camera_file in camera_files],
         )
-        
+
         print(f"LiDAR: {lidar_img.name}")
         print(f"Camera candidates: {len(candidates)}")
         for candidate in candidates:
@@ -78,7 +80,9 @@ def main() -> None:
                 continue
             found, corners = detect_chessboard_corners(img, scale=SCALE_FACTOR_CAMERA)
             if found and corners is not None:
-                print(f"Found matching camera image with a detected chessboard for {lidar_img.name}")
+                print(
+                    f"Found matching camera image with a detected chessboard for {lidar_img.name}"
+                )
 
                 current_size = (img.shape[1], img.shape[0])
                 if camera_image_size is None:
@@ -117,9 +121,10 @@ def main() -> None:
     )
 
     print(f"Matched camera chessboards: {len(detected_camera_names)}")
-    print(f"Detection data: {results_path}") 
-    
+    print(f"Detection data: {results_path}")
+
     print("Correlation completed!")
+
 
 if __name__ == "__main__":
     main()

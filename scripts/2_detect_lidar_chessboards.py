@@ -38,7 +38,7 @@ def main() -> None:
             print(f"No chessboard was detected in {image_file.name}!")
             continue
 
-        print(f"Chessboard detected in {image_file.name}!")  
+        print(f"Chessboard detected in {image_file.name}!")
         visualization = cv2.cvtColor(image, cv2.COLOR_GRAY2BGR)
         cv2.drawChessboardCorners(
             visualization,

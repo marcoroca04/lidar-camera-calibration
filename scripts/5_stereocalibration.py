@@ -1,4 +1,5 @@
 from pathlib import Path
+
 import cv2
 import numpy as np
 
@@ -34,7 +35,7 @@ def main():
     with np.load(lidar_detection_path) as lidar_data:
         all_lidar_names = lidar_data["file_names"]
         all_lidar_corners = lidar_data["corners"]
-        lidar_image_size = lidar_data["image_size"]
+        lidar_data["image_size"]
 
     # Map each LiDAR filename to its 2D corners so pairs align with camera_data["lidar_file_names"]
     lidar_corners_by_name = {
@@ -42,7 +43,9 @@ def main():
         for name, corners in zip(all_lidar_names, all_lidar_corners)
     }
     imagePoint_lidar = [lidar_corners_by_name[str(name)] for name in lidar_file_names]
-    imagePoint_camera = [corners.reshape(-1, 2).astype(np.float32) for corners in camera_corners]
+    imagePoint_camera = [
+        corners.reshape(-1, 2).astype(np.float32) for corners in camera_corners
+    ]
 
     pattern_points = build_chessboard_points()
     objectPoints = [pattern_points for _ in range(len(imagePoint_lidar))]
@@ -82,16 +85,16 @@ def main():
     ## STEREO CALIBRATION
     (
         rms,
-        cameraMatrix1,
-        distCoeffs1,
-        cameraMatrix2,
-        distCoeffs2,
+        _cameraMatrix1,
+        _distCoeffs1,
+        _cameraMatrix2,
+        _distCoeffs2,
         R,
         T,
-        E,
-        F,
-        rvecs,
-        tvecs,
+        _E,
+        _F,
+        _rvecs,
+        _tvecs,
         perViewErrors,
     ) = cv2.stereoCalibrateExtended(
         objectPoints,
@@ -109,7 +112,9 @@ def main():
 
     # Filter out noisy pairs using perViewErrors and re-calibrate on clean inliers
     inliers = [
-        i for i, err in enumerate(perViewErrors) if max(err[0], err[1]) < MAX_PER_VIEW_ERROR
+        i
+        for i, err in enumerate(perViewErrors)
+        if max(err[0], err[1]) < MAX_PER_VIEW_ERROR
     ]
     if len(inliers) >= 10 and len(inliers) < len(objectPoints):
         objectPoints = [objectPoints[i] for i in inliers]
@@ -120,16 +125,16 @@ def main():
 
         (
             rms,
-            cameraMatrix1,
-            distCoeffs1,
-            cameraMatrix2,
-            distCoeffs2,
+            _cameraMatrix1,
+            _distCoeffs1,
+            _cameraMatrix2,
+            _distCoeffs2,
             R,
             T,
-            E,
-            F,
-            rvecs,
-            tvecs,
+            _E,
+            _F,
+            _rvecs,
+            _tvecs,
             perViewErrors,
         ) = cv2.stereoCalibrateExtended(
             objectPoints,
