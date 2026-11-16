@@ -6,6 +6,9 @@ import numpy as np
 
 from lidar_camera_calibration.data import read_h5_lidar_file
 
+DEPTH_MIN_MM = 0.0
+DEPTH_MAX_MM = 6000.0
+
 
 def project_lidar_to_camera_depth(
     points: np.ndarray,
@@ -153,27 +156,28 @@ def show_point_cloud_3d(
             y=(points[:, 2] / 1000).astype(np.float32),
             z=(-points[:, 1] / 1000).astype(np.float32),
             mode="markers",
-            marker=dict(
-                size=point_size,
-                color=gray_values,
-                colorscale="gray",
-                cmin=0,
-                cmax=255,
-            ),
+            marker={
+                "size": point_size,
+                "color": gray_values,
+                "colorscale": "gray",
+                "cmin": 0,
+                "cmax": 255,
+            },
         )
     )
     fig.update_layout(
         title=f"{title} ({len(points)} points)",
-        scene=dict(
-            xaxis_title="x, right (m)",
-            yaxis_title="z, forward (m)",
-            zaxis_title="up (m)",
-            aspectmode="data",
-            camera=dict(
-                eye=dict(x=0.0, y=-1.5, z=0.5), up=dict(x=0, y=0, z=1)
-            ),  # behind the camera, looking forward
-        ),
-        margin=dict(l=0, r=0, t=40, b=0),
+        scene={
+            "xaxis_title": "x, right (m)",
+            "yaxis_title": "z, forward (m)",
+            "zaxis_title": "up (m)",
+            "aspectmode": "data",
+            "camera": {
+                "eye": {"x": 0.0, "y": -1.5, "z": 0.5},
+                "up": {"x": 0, "y": 0, "z": 1},
+            },  # behind the camera, looking forward
+        },
+        margin={"l": 0, "r": 0, "t": 40, "b": 0},
         height=700,
     )
     if output_path is not None:
@@ -189,11 +193,17 @@ def plot_depth_overlay_on_camera(
     output_path: Path | None = None,
 ) -> None:
     """Plot the coloured LiDAR depth overlaid on the full-resolution grayscale camera image."""
-    valid = (depth > 0) & (depth < max_depth_mm)
+    valid = (depth > DEPTH_MIN_MM) & (depth < max_depth_mm)
     fig, ax = plt.subplots(figsize=(12, 10))
     ax.imshow(gray, cmap="gray", vmin=0, vmax=255)
     masked_depth = np.ma.masked_where(~valid, depth / 1000.0)
-    im = ax.imshow(masked_depth, cmap="turbo", alpha=0.8)
+    im = ax.imshow(
+        masked_depth,
+        cmap="turbo_r",
+        alpha=0.8,
+        vmin=DEPTH_MIN_MM / 1000.0,
+        vmax=max_depth_mm / 1000.0,
+    )
     plt.colorbar(im, ax=ax, label="depth (m)", fraction=0.036, pad=0.04)
     ax.set_title("LiDAR depth overlaid on camera image")
     ax.axis("off")
@@ -231,7 +241,9 @@ def main() -> None:
         lidar_file_names = cal["lidar_file_names"]
         camera_file_names = cal["camera_file_names"]
 
-    print(f"Generating projections and 3D views for {len(lidar_file_names)} inlier pairs...")
+    print(
+        f"Generating projections and 3D views for {len(lidar_file_names)} inlier pairs..."
+    )
 
     for idx, (lidar_name, camera_name) in enumerate(
         zip(lidar_file_names, camera_file_names), start=1
@@ -240,7 +252,9 @@ def main() -> None:
         lidar_h5_path = lidar_raw_directory / f"{stem}.h5"
         camera_img_path = camera_directory / str(camera_name)
 
-        print(f"[{idx}/{len(lidar_file_names)}] {lidar_h5_path.name} <-> {camera_img_path.name}")
+        print(
+            f"[{idx}/{len(lidar_file_names)}] {lidar_h5_path.name} <-> {camera_img_path.name}"
+        )
 
         lidar_points, _ = read_h5_lidar_file(str(lidar_h5_path))
         if lidar_points is None:
@@ -258,12 +272,16 @@ def main() -> None:
             D,
             gray.shape,
         )
-
         overlay_path = overlay_directory / f"{stem}.png"
         views_path = views_directory / f"{stem}.png"
         html_path = html_directory / f"{stem}.html"
 
-        plot_depth_overlay_on_camera(gray, depth, output_path=overlay_path)
+        plot_depth_overlay_on_camera(
+            gray,
+            depth,
+            max_depth_mm=DEPTH_MAX_MM,
+            output_path=overlay_path,
+        )
 
         points_3d, gray_values_3d = depth_to_point_cloud(depth, gray, K, D)
         print(
@@ -273,7 +291,7 @@ def main() -> None:
         plot_top_and_side_views(points_3d, gray_values_3d, output_path=views_path)
         show_point_cloud_3d(points_3d, gray_values_3d, output_path=html_path)
 
-    print(f"Saved all results to outputs/results/")
+    print("Saved all results to outputs/results/")
 
 
 if __name__ == "__main__":
