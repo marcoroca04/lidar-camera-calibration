@@ -2,7 +2,7 @@ import numpy as np
 
 CHESSBOARD_SQUARE_SIZE_MM = 29.0
 CHESSBOARD_SIZE = (9, 6)
-SCALE_FACTOR_LIDAR = 1/3  # Scale factor for downsampling images during chessboard detection
+SCALE_FACTOR_LIDAR = 1.0 / 6.0  # Scale factor for downsampling images during chessboard detection
 SCALE_FACTOR_CAMERA = 1.0  # Scale factor for downsampling images during camera calibration
 # Parameters of the virtual pinhole camera used to rasterize LiDAR points.
 VIRTUAL_LIDAR_IMAGE_HEIGHT = 1000
