@@ -7,10 +7,7 @@ from lidar_camera_calibration.chessboard import (
     build_chessboard_points,
     detect_chessboard_corners,
 )
-from lidar_camera_calibration.constants import SCALE_FACTOR_CAMERA
-
-# Sample 1 every IMAGE_STRIDE files from Data/rgb to avoid processing all 762 images
-IMAGE_STRIDE = 15
+from lidar_camera_calibration.constants import IMAGE_STRIDE, SCALE_FACTOR_CAMERA
 
 
 def main() -> None:
