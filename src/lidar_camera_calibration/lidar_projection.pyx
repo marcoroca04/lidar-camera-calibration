@@ -10,6 +10,9 @@ def lidar_point_to_image(cnp.int32_t[:, :] points, int H, int W, double focal_x,
     and return a grayscale image of shape (H, W) of values in range [0, 255]
 
     H, W are the size of the image and focal_x, focal_y the focal lengths (in pixels) of the virtual lidar camera.
+    
+    Rasterize virtual-camera points (x right, y down, z forward, reflectivity)
+    into a grayscale image of shape (H, W).
 
     If multiple points fall on one pixel, the closest point is kept.
     """
@@ -17,8 +20,8 @@ def lidar_point_to_image(cnp.int32_t[:, :] points, int H, int W, double focal_x,
     cdef cnp.int32_t max_depth = np.iinfo(np.int32).max
     cdef cnp.int32_t[:, :] depth = np.full((H, W), max_depth, dtype=np.int32)
 
-    cdef double u_0 = H / 2.0
-    cdef double v_0 = W / 2.0
+    cdef double u_0 = W / 2.0 - 0.5
+    cdef double v_0 = H / 2.0 - 0.5
     cdef Py_ssize_t i
     cdef int u, v
     cdef double z, u_f, v_f
@@ -35,15 +38,15 @@ def lidar_point_to_image(cnp.int32_t[:, :] points, int H, int W, double focal_x,
         u = <int>u_f
         v = <int>v_f
 
-        if u < H and v < W:
+        if u < W and v < H:
             if (
-                z < depth[H - 1 - u, W - 1 - v]
+                z < depth[v, u]
                 or (
-                    z == depth[H - 1 - u, W - 1 - v]
-                    and points[i, 3] > image[H - 1 - u, W - 1 - v]
+                    z == depth[v, u]
+                    and points[i, 3] > image[v, u]
                 )
             ):
-                depth[H - 1 - u, W - 1 - v] = <int>z
-                image[H - 1 - u, W - 1 - v] = points[i, 3]
+                depth[v, u] = <int>z
+                image[v, u] = points[i, 3]
 
     return np.asarray(image)

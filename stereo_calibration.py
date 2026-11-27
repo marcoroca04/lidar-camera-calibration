@@ -42,6 +42,7 @@ def main() -> None:
             shutil.rmtree(directory)
         directory.mkdir(parents=True, exist_ok=True)
 
+    # 1. Generate LiDAR images from raw data
     print("1. Generating LiDAR images from raw data...")
     lidar_files = sorted(lidar_raw_directory.glob("*.h5"))
     if not lidar_files:
@@ -51,8 +52,13 @@ def main() -> None:
         points, _ = read_h5_lidar_file(str(file))
         if points is None:
             continue
+        raw_points = np.asarray(points, dtype=np.int32, order="C")
+        virtual_points = raw_points.copy(order="C")
+        virtual_points[:, :3] = (
+            raw_points[:, :3] @ RAW_LIDAR_TO_VIRTUAL_LIDAR.T
+        )
         reflectivity_image = lidar_point_to_image(
-            np.asarray(points, dtype=np.int32, order="C"),
+            virtual_points,
             VIRTUAL_LIDAR_IMAGE_HEIGHT,
             VIRTUAL_LIDAR_IMAGE_WIDTH,
             VIRTUAL_LIDAR_FOCAL_X,
@@ -63,6 +69,7 @@ def main() -> None:
             raise RuntimeError(f"Unable to save image to {output_path}")
     print("Generation completed!")
 
+    # 2. Detect chessboard corners in LiDAR images
     print("2. Starting chessboard detection for LiDAR images...")
     lidar_image_files = sorted(lidar_images_directory.glob("*.png"))
     if not lidar_image_files:
@@ -96,6 +103,7 @@ def main() -> None:
         raise RuntimeError("No LiDAR chessboards detected")
     print(f"Detected chessboards: {len(lidar_corners)}")
 
+    # 3. Find corresponding camera images for each LiDAR image
     print("3. Finding corresponding camera images...")
     camera_files = sorted(camera_directory.glob("*.png"))
     if not camera_files:
@@ -145,10 +153,53 @@ def main() -> None:
     print(f"Matched camera chessboards: {len(camera_corners)}")
 
     # 4. Camera calibration
-    # Camera calibration parameters are saved as constants
-    print("4. Using camera calibration parameters from constants.py")
+    print("4. Starting camera calibration...")
 
-    # Map each LiDAR filename to its 2D corners so pairs align with camera_corners
+    sampled_files = sorted(camera_directory.glob("*.png"))[::IMAGE_STRIDE]
+    if not sampled_files:
+        raise FileNotFoundError(f"No camera images found in {camera_directory}")
+
+    pattern_points = build_chessboard_points()
+    obj_points: list[np.ndarray] = []
+    img_points: list[np.ndarray] = []
+    image_size: tuple[int, int] | None = None
+
+    for image_file in sampled_files:
+        img = cv2.imread(str(image_file), cv2.IMREAD_GRAYSCALE)
+        if img is None:
+            continue
+
+        current_size = (img.shape[1], img.shape[0])
+        if image_size is None:
+            image_size = current_size
+        elif current_size != image_size:
+            raise ValueError(f"Unexpected image size in {image_file}: {current_size}")
+
+        found, corners = detect_chessboard_corners(img, scale=SCALE_FACTOR_CAMERA)
+        if not found or corners is None:
+            # print(f"No chessboard was detected in {image_file.name}!")
+            continue
+
+        # print(f"Chessboard detected in {image_file.name}!")
+        img_points.append(corners.reshape(-1, 2))
+        obj_points.append(pattern_points)
+
+    if image_size is None or not img_points:
+        raise RuntimeError("No chessboards detected in the sampled camera images")
+
+    rms, camera_matrix, dist_coefs, _, _ = cv2.calibrateCamera(
+        obj_points,
+        img_points,
+        image_size,
+        None,
+        None,
+    )
+
+    print(f"\nRMS: {rms}")
+    print(f"camera matrix:\n{camera_matrix}")
+    print(f"distortion coefficients: {dist_coefs.ravel()}")
+
+    # 5. Map each LiDAR filename to its 2D corners so pairs align with camera_corners
     print("5. Performing stereo calibration...")
     lidar_corners_by_name = dict(zip(lidar_names, lidar_corners))
     image_points_lidar = [lidar_corners_by_name[name] for name in matched_lidar_names]
@@ -156,8 +207,8 @@ def main() -> None:
     pattern_points = build_chessboard_points()
     object_points = [pattern_points for _ in image_points_lidar]
     image_size = (int(camera_image_size[0]), int(camera_image_size[1]))
-    camera_matrix = CAMERA_MATRIX.copy()
-    camera_distortion = CAMERA_DISTORTION_COEFFICIENTS.copy()
+    camera_matrix = camera_matrix.copy()
+    camera_distortion = dist_coefs.copy()
     rotation = np.eye(3, dtype=np.float64)
     translation = np.zeros((3, 1), dtype=np.float64)
 
@@ -231,6 +282,7 @@ def main() -> None:
     print(f"R (virtual LiDAR -> camera):\n{rotation}")
     print(f"T (mm):\n{translation}")
 
+    # 6. Generate depth maps
     print("6. Generating depth maps...")
     overlay_directory = results_directory / "depth_overlay"
     views_directory = results_directory / "top_and_side_views"

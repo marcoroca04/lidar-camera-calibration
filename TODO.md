@@ -36,3 +36,10 @@ Problemi ordinati per priorità:
 Non sono stati verificati: le prestazioni di `np.minimum.at` in `project_lidar_to_camera_depth()`, la correttezza dell’offset del centro pixel `+0.5`, l’uso del parametro `P` in `cv2.undistortPoints()` e il notebook/Cython. Non esistono test automatici per questi punti.
 
 Gli elementi 2 e 7 sono gli unici che possono interrompere l’esecuzione o produrre silenziosamente una calibrazione errata; gli altri sono interventi di pulizia o robustezza.
+
+## Domande aperte
+
+- **Ridimensionamento delle immagini LiDAR per rilevare la scacchiera.** Essendo la risoluzione del lidar relativamente bassa, la funzione di cv2 non trova la scacchiera. Abbiamo qunidi pensato di ridimensiona l’immagine prima di chiamare `cv2.findChessboardCornersSB` in modo da fare denoising e mettere in risalto le feature più importanti (es. scacchiera). è giusto usitlizzare questo fattore di scale o conviene usare solo diversi valore di focal_x, focal_y, altezza e larghezza?
+- **Seconda calibrazione stereo dopo il filtraggio.** La pipeline esegue `cv2.stereoCalibrateExtended` su tutte le coppie, seleziona quelle con errore per vista sotto `MAX_PER_VIEW_ERROR` e ripete la stima se restano almeno 10 coppie. Il secondo passaggio abbassa l’RMS di circa 0,5 px, ma usa meno viste: è giusto fare questa doppia operazione ocn una scrematura?
+- **Numero e qualità delle coppie.** Il progetto richiede almeno 10 coppie LiDAR-camera valide. Meglio mantenerne poche (10 - 15) ma con un RMS molto basso (sotto 0.7 px) oppure più coppie (circa 40) ma con un RMS di 1.5 px?
+- **Frame di riferimento e punto in cui applicare la trasformazione.** Qual'è il sistema di riferimento del LiDar grezzo? Se questo è diverso da quello della camera, quando dobbiamo effettuare la rotazione per allineare i due sistemi di riferimento? Prima della prioiezione dei punti (per creare le `lidar_images`) o solo prima di proiettare i piunti sulle immagini della camera?
