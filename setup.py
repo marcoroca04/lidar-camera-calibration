@@ -1,4 +1,5 @@
 import pathlib
+import sys
 
 import Cython.Build
 import numpy
@@ -36,4 +37,5 @@ setuptools.setup(
         language_level="3",
         build_dir=str(build_root),
     ),
+    script_args=sys.argv[1:] or ["build_ext", "--inplace"],
 )
