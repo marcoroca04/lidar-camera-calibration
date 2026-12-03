@@ -43,3 +43,8 @@ Gli elementi 2 e 7 sono gli unici che possono interrompere l’esecuzione o prod
 - **Seconda calibrazione stereo dopo il filtraggio.** La pipeline esegue `cv2.stereoCalibrateExtended` su tutte le coppie, seleziona quelle con errore per vista sotto `MAX_PER_VIEW_ERROR` e ripete la stima se restano almeno 10 coppie. Il secondo passaggio abbassa l’RMS di circa 0,5 px, ma usa meno viste: è giusto fare questa doppia operazione ocn una scrematura?
 - **Numero e qualità delle coppie.** Il progetto richiede almeno 10 coppie LiDAR-camera valide. Meglio mantenerne poche (10 - 15) ma con un RMS molto basso (sotto 0.7 px) oppure più coppie (circa 40) ma con un RMS di 1.5 px?
 - **Frame di riferimento e punto in cui applicare la trasformazione.** Qual'è il sistema di riferimento del LiDar grezzo? Se questo è diverso da quello della camera, quando dobbiamo effettuare la rotazione per allineare i due sistemi di riferimento? Prima della prioiezione dei punti (per creare le `lidar_images`) o solo prima di proiettare i piunti sulle immagini della camera?
+
+
+
+
+py setup.py build_ext --inplace

@@ -52,13 +52,8 @@ def main() -> None:
         points, _ = read_h5_lidar_file(str(file))
         if points is None:
             continue
-        raw_points = np.asarray(points, dtype=np.int32, order="C")
-        virtual_points = raw_points.copy(order="C")
-        virtual_points[:, :3] = (
-            raw_points[:, :3] @ RAW_LIDAR_TO_VIRTUAL_LIDAR.T
-        )
         reflectivity_image = lidar_point_to_image(
-            virtual_points,
+            np.asarray(points, dtype=np.int32, order="C"),
             VIRTUAL_LIDAR_IMAGE_HEIGHT,
             VIRTUAL_LIDAR_IMAGE_WIDTH,
             VIRTUAL_LIDAR_FOCAL_X,
