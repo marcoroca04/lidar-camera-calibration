@@ -1,5 +1,6 @@
 import numpy as np
 
+R_EXP_OP = 0.75 # Exponent for the exponential operator used to enhance LiDAR reflectivity images.
 CHESSBOARD_SQUARE_SIZE_MM = 29.0
 CHESSBOARD_SIZE = (9, 6)
 SCALE_FACTOR_LIDAR = 1.0 / 2.0  # Scale factor for downsampling images during chessboard detection
@@ -32,7 +33,7 @@ RAW_LIDAR_TO_VIRTUAL_LIDAR = np.array(
 )
 
 #Stereocalibration parameters
-MAX_PER_VIEW_ERROR = 1.5
+MAX_PER_VIEW_ERROR = 1.2
 
 # Range of depth values in mm to consider when building the depth map.
 DEPTH_MIN_MM = 0.0

@@ -7,6 +7,16 @@ import numpy as np
 from lidar_camera_calibration.constants import DEPTH_MIN_MM
 
 
+def exponential_operator(img, r):
+    """Apply gamma correction to an image using a power-law intensity transform.
+
+    Pixel values are normalized to [0, 1], raised to gamma ``r``, then scaled
+    back to [0, 255]. Gamma values below 1 brighten the image; values above 1
+    darken it.
+    """
+    exp_img = ((img / 255.0) ** r) * 255.0
+    return np.clip(exp_img, 0, 255).astype(np.uint8)
+
 def project_lidar_to_camera_depth(
     points: np.ndarray,
     R_raw_to_cam: np.ndarray,

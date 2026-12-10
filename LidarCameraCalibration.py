@@ -13,12 +13,7 @@ from lidar_camera_calibration.data import read_h5_lidar_file
 from lidar_camera_calibration.lidar_projection import lidar_point_to_image
 from lidar_camera_calibration.matching import find_camera_candidates
 from lidar_camera_calibration.paths import find_project_root
-from lidar_camera_calibration.visualization import (
-    depth_to_point_cloud,
-    plot_depth_overlay_on_camera,
-    plot_top_and_side_views,
-    project_lidar_to_camera_depth,
-)
+from lidar_camera_calibration.visualization import *
 
 
 def main() -> None:
@@ -59,6 +54,7 @@ def main() -> None:
             VIRTUAL_LIDAR_FOCAL_X,
             VIRTUAL_LIDAR_FOCAL_Y,
         )
+        reflectivity_image = exponential_operator(reflectivity_image, r=R_EXP_OP)
         output_path = lidar_images_directory / f"{file.stem}.png"
         if not cv2.imwrite(str(output_path), reflectivity_image):
             raise RuntimeError(f"Unable to save image to {output_path}")
@@ -323,7 +319,6 @@ def main() -> None:
         )
 
     print("Saved image results to outputs/results/")
-
 
 if __name__ == "__main__":
     main()
