@@ -1,7 +1,7 @@
 from pathlib import Path
 
 
-def find_project_root() -> Path:
+def find_project_root():
     """Find the project directory containing the input data folders."""
     for candidate in (Path.cwd(), *Path.cwd().parents):
         if (candidate / "Data/lidar_raw").is_dir() and (

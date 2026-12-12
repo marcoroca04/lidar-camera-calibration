@@ -1,5 +1,3 @@
-from pathlib import Path
-
 import cv2
 import matplotlib.pyplot as plt
 import numpy as np
@@ -17,14 +15,8 @@ def exponential_operator(img, r):
     exp_img = ((img / 255.0) ** r) * 255.0
     return np.clip(exp_img, 0, 255).astype(np.uint8)
 
-def project_lidar_to_camera_depth(
-    points: np.ndarray,
-    R_raw_to_cam: np.ndarray,
-    T: np.ndarray,
-    K: np.ndarray,
-    D: np.ndarray,
-    image_shape: tuple[int, int],
-) -> np.ndarray:
+
+def project_lidar_to_camera_depth(points, R_raw_to_cam, T, K, D, image_shape):
     """
     Project raw LiDAR 3D points into the camera frame and build a (H, W) depth map in mm.
     When multiple LiDAR points fall on the same pixel, keep the closest point (minimum Z > 0).
@@ -95,11 +87,7 @@ def subsample(points, gray_values, max_points, max_depth_mm):
 
 
 def plot_top_and_side_views(
-    points,
-    gray_values,
-    max_points=300_000,
-    max_depth_mm=8000,
-    output_path: Path | None = None,
+    points, gray_values, max_points=300_000, max_depth_mm=8000, output_path=None
 ):
     """Static views (they work everywhere): from above (x-z) and from the side (z-y). Also a good check of the depth quality."""
     points, gray_values = subsample(points, gray_values, max_points, max_depth_mm)
@@ -148,7 +136,7 @@ def show_point_cloud_3d(
     point_size=1.5,
     max_depth_mm=8000,
     title="Camera pixels in 3D",
-    output_path: Path | None = None,
+    output_path=None,
 ):
     """Interactive 3D view (drag to rotate, wheel to zoom). Axes in metres: x right, y forward (depth), z up."""
     try:
@@ -195,12 +183,7 @@ def show_point_cloud_3d(
         fig.show()
 
 
-def plot_depth_overlay_on_camera(
-    gray: np.ndarray,
-    depth: np.ndarray,
-    max_depth_mm: float = 8000.0,
-    output_path: Path | None = None,
-) -> None:
+def plot_depth_overlay_on_camera(gray, depth, max_depth_mm=8000.0, output_path=None):
     """Plot the coloured LiDAR depth overlaid on the full-resolution grayscale camera image."""
     valid = (depth > DEPTH_MIN_MM) & (depth < max_depth_mm)
     fig, ax = plt.subplots(figsize=(12, 10))

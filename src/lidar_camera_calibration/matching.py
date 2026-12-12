@@ -3,19 +3,13 @@ import numpy as np
 from lidar_camera_calibration.data import file_name_to_ts
 
 
-def find_camera_candidates(
-    lidar_file_name: str,
-    lidar_timestamps: np.ndarray,
-    camera_file_names: list[str],
-) -> list[str]:
+def find_camera_candidates(lidar_file_name, lidar_timestamps, camera_file_names):
     """Return camera frames in a LiDAR scan, ordered from midpoint outward."""
     if lidar_timestamps.size == 0:
         return []
 
     lidar_start_us = file_name_to_ts(lidar_file_name)
-    lidar_duration_us = (
-        int(lidar_timestamps[-1]) - int(lidar_timestamps[0])
-    ) / 1_000
+    lidar_duration_us = (int(lidar_timestamps[-1]) - int(lidar_timestamps[0])) / 1_000
     lidar_end_us = lidar_start_us + lidar_duration_us
     lidar_mid_us = (lidar_start_us + lidar_end_us) / 2.0
     candidates = [

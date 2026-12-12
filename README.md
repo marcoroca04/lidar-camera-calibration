@@ -8,8 +8,7 @@ LiDAR-to-camera calibration, and generates depth visualizations.
 ## Requirements
 
 - Python 3.10 or newer
-- Packages: `opencv-python`, `cython`, `h5py`, `matplotlib`,
-  `setuptools`, `tqdm`, and `ipywidgets`
+- Packages: `numpy`, `opencv-python`, `cython`, `h5py`, `matplotlib`, `setuptools`, `tqdm`, and `ipywidgets`
 - A C compiler to build the Cython extension
 - LiDAR and camera input data in the folders described below
 
@@ -82,9 +81,8 @@ cloud views. Calibration values and errors are printed to the terminal.
 .
 ├── LidarCameraCalibration.py       # Main pipeline entry point
 ├── setup.py                        # Package and Cython extension build config
-├── pyproject.toml                  # Python build-system requirements
-├── Data/                           # Local input data (not tracked by Git)
-├── outputs/                        # Generated images and results (not tracked)
+├── Data/                           # Local input data
+├── outputs/                        # Generated images and results
 ├── build/                          # Cython and compiler build intermediates
 └── src/lidar_camera_calibration/   # Calibration implementation
     ├── chessboard.py               # Chessboard detection and geometry

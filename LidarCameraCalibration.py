@@ -16,7 +16,7 @@ from lidar_camera_calibration.paths import find_project_root
 from lidar_camera_calibration.visualization import *
 
 
-def main() -> None:
+def main():
     # Set up paths and directories
     root = find_project_root()
     lidar_raw_directory = root / "Data/lidar_raw"
@@ -66,9 +66,9 @@ def main() -> None:
     if not lidar_image_files:
         raise FileNotFoundError(f"No LiDAR images found in {lidar_images_directory}")
 
-    lidar_names: list[str] = []
-    lidar_corners: list[np.ndarray] = []
-    lidar_image_size: tuple[int, int] | None = None
+    lidar_names = []
+    lidar_corners = []
+    lidar_image_size = None
     for image_file in lidar_image_files:
         image = cv2.imread(str(image_file), cv2.IMREAD_GRAYSCALE)
         if image is None:
@@ -99,10 +99,10 @@ def main() -> None:
     camera_files = sorted(camera_directory.glob("*.png"))
     if not camera_files:
         raise FileNotFoundError(f"No camera files found in {camera_directory}")
-    camera_names: list[str] = []
-    matched_lidar_names: list[str] = []
-    camera_corners: list[np.ndarray] = []
-    camera_image_size: tuple[int, int] | None = None
+    camera_names = []
+    matched_lidar_names = []
+    camera_corners = []
+    camera_image_size = None
     for lidar_name in lidar_names:
         lidar_path = lidar_raw_directory / f"{Path(lidar_name).stem}.h5"
         _, timestamps = read_h5_lidar_file(str(lidar_path))
@@ -146,14 +146,14 @@ def main() -> None:
     # 4. Camera calibration
     print("4. Starting camera calibration...")
 
-    sampled_files = sorted(camera_directory.glob("*.png"))[::IMAGE_STRIDE]
+    sampled_files = camera_files[::IMAGE_STRIDE]
     if not sampled_files:
         raise FileNotFoundError(f"No camera images found in {camera_directory}")
 
     pattern_points = build_chessboard_points()
-    obj_points: list[np.ndarray] = []
-    img_points: list[np.ndarray] = []
-    image_size: tuple[int, int] | None = None
+    obj_points = []
+    img_points = []
+    image_size = None
 
     for image_file in sampled_files:
         img = cv2.imread(str(image_file), cv2.IMREAD_GRAYSCALE)
@@ -195,7 +195,6 @@ def main() -> None:
     lidar_corners_by_name = dict(zip(lidar_names, lidar_corners))
     image_points_lidar = [lidar_corners_by_name[name] for name in matched_lidar_names]
     image_points_camera = camera_corners
-    pattern_points = build_chessboard_points()
     object_points = [pattern_points for _ in image_points_lidar]
     image_size = (int(camera_image_size[0]), int(camera_image_size[1]))
     camera_matrix = camera_matrix.copy()
@@ -229,6 +228,7 @@ def main() -> None:
         translation,
         flags=cv2.CALIB_FIX_INTRINSIC | cv2.CALIB_USE_EXTRINSIC_GUESS,
     )
+    print(f"Stereo RMS (first step) ({len(object_points)} pairs): {rms:.4f} px")
 
     inliers = [
         index
@@ -269,7 +269,7 @@ def main() -> None:
         )
 
     rotation_raw_to_camera = rotation @ RAW_LIDAR_TO_VIRTUAL_LIDAR
-    print(f"Stereo RMS ({len(object_points)} pairs): {rms:.4f} px")
+    print(f"Stereo RMS (final step) ({len(object_points)} pairs): {rms:.4f} px")
     print(f"R (virtual LiDAR -> camera):\n{rotation}")
     print(f"T (mm):\n{translation}")
 
@@ -319,6 +319,7 @@ def main() -> None:
         )
 
     print("Saved image results to outputs/results/")
+
 
 if __name__ == "__main__":
     main()
