@@ -24,7 +24,9 @@ source .venv/bin/activate
 Install the project and the tools needed to compile and visualize results:
 
 ```bash
-python -m pip install -e . cython matplotlib setuptools tqdm ipywidgets
+python -m pip install -U pip setuptools wheel cython numpy
+python -m pip install -e . --no-build-isolation
+python -m pip install matplotlib tqdm ipywidgets
 ```
 
 Compile the Cython module:
@@ -80,6 +82,7 @@ cloud views. Calibration values and errors are printed to the terminal.
 ```text
 .
 ├── LidarCameraCalibration.py       # Main pipeline entry point
+├── report.pdf                      # Report on methodology and results
 ├── setup.py                        # Package and Cython extension build config
 ├── Data/                           # Local input data
 ├── outputs/                        # Generated images and results
